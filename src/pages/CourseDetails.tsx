@@ -95,7 +95,7 @@ export const CourseDetails = ({ courseId, onNavigate }: CourseDetailsProps) => {
     deliveryTime: '09:00',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
   });
-  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [, setCsvFile] = useState<File | null>(null);
   const [bulkPreview, setBulkPreview] = useState<Array<{name: string, email: string}>>([]);
   const [enrolling, setEnrolling] = useState(false);
   const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
@@ -684,7 +684,7 @@ export const CourseDetails = ({ courseId, onNavigate }: CourseDetailsProps) => {
 
         {activeTab === 'content' && (
           <div className="space-y-6">
-            {modules.map((module, moduleIndex) => {
+            {modules.map((module) => {
               const moduleLessons = getLessonsForModule(module.id);
               return (
                 <div key={module.id} className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Profile } from '../lib/supabase';
-import { Shield, Users, Activity, Calendar, Settings, Save, Key, ChevronDown, ChevronUp, Crown, Trash2, UserX, UserCheck } from 'lucide-react';
+import { Shield, Users, Activity, Settings, Save, Key, ChevronDown, ChevronUp, Crown, UserX, UserCheck } from 'lucide-react';
 
 type UserWithStats = Profile & {
   usage_count: number;
@@ -10,6 +10,13 @@ type UserWithStats = Profile & {
   course_count?: number;
   enrollment_count?: number;
   emails_sent?: number;
+};
+
+type AdminStats = {
+  user_id: string;
+  campaign_count: number;
+  enrollment_count: number;
+  emails_sent: number;
 };
 
 const OPENAI_MODELS = [
@@ -227,8 +234,8 @@ export const Admin = () => {
     }
 
     const { data: statsRows } = await supabase.rpc('get_admin_user_stats');
-    const statsMap = new Map(
-      (statsRows || []).map((r: { user_id: string; campaign_count: number; enrollment_count: number; emails_sent: number }) => [r.user_id, r])
+    const statsMap = new Map<string, AdminStats>(
+      ((statsRows as AdminStats[] | null) || []).map((r) => [r.user_id, r])
     );
 
     const domains = [...new Set((profiles || []).map(p => {
@@ -316,16 +323,6 @@ export const Admin = () => {
       alert(`User ${action}d successfully!`);
       loadUsers();
     }
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
   };
 
   if (!isAdmin) {

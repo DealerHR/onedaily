@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { ArrowLeft, Save, Eye, Sparkles, CreditCard as Edit2, Check, X, Send, Calendar, BookOpen, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Save, Eye, Sparkles, CreditCard as Edit2, Check, X, Send, AlertCircle } from 'lucide-react';
 
 interface CourseEditorProps {
   courseId: string;

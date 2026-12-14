@@ -1,6 +1,6 @@
 import { ReactNode, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { Menu, X, LogOut, User, TrendingUp, Shield, RefreshCw, Bell } from 'lucide-react';
+import { Menu, X, LogOut, User, TrendingUp, Shield, RefreshCw } from 'lucide-react';
 
 interface LayoutProps {
   children: ReactNode;

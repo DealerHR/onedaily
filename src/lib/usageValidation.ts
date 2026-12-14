@@ -42,7 +42,7 @@ export async function getDomainPlan(domain: string): Promise<DomainPlan | null> 
     return null;
   }
 
-  return data;
+  return data as DomainPlan;
 }
 
 export async function checkCourseCreationLimit(): Promise<UsageStatus> {
@@ -97,7 +97,7 @@ export async function checkEnrollmentLimit(
     return { allowed: false, reason: 'Failed to validate enrollment' };
   }
 
-  return data;
+  return data as EnrollmentValidation;
 }
 
 export async function getCourseOwnerPlanType(courseId: string): Promise<'free' | 'paid' | null> {
@@ -119,7 +119,7 @@ export async function getCourseOwnerPlanType(courseId: string): Promise<'free' |
 }
 
 export async function getCurrentEnrollmentCount(courseId: string): Promise<number> {
-  const { data, error } = await supabase
+  const { count, error } = await supabase
     .from('course_enrollments')
     .select('id', { count: 'exact', head: true })
     .eq('course_id', courseId);
@@ -129,7 +129,7 @@ export async function getCurrentEnrollmentCount(courseId: string): Promise<numbe
     return 0;
   }
 
-  return data || 0;
+  return count || 0;
 }
 
 export function extractDomain(email: string): string {

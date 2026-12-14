@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { checkCourseCreationLimit, UsageStatus } from '../lib/usageValidation';
 import { UpgradePrompt } from '../components/UpgradePrompt';
-import { Sparkles, BookOpen, ArrowLeft, Check, Loader, CreditCard as Edit2, Plus, Trash2, Upload, FileText, X } from 'lucide-react';
+import { Sparkles, ArrowLeft, Check, Loader, Upload, FileText, X } from 'lucide-react';
 
 interface GenerateCourseProps {
   onNavigate: (page: string, courseId?: string) => void;

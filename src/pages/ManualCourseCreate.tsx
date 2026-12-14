@@ -256,7 +256,7 @@ export const ManualCourseCreate = ({ onNavigate }: ManualCourseCreateProps) => {
             </div>
 
             <div className="space-y-3">
-              {dailyEmails.map((email, index) => (
+              {dailyEmails.map((email) => (
                 <div key={email.id} className="border border-slate-200 rounded-lg">
                   <button
                     onClick={() => setExpandedEmail(expandedEmail === email.id ? null : email.id)}

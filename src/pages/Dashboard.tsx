@@ -1,5 +1,5 @@
 import { useAuth } from '../contexts/AuthContext';
-import { Bell, Mail, Users, TrendingUp, Calendar, Megaphone, Crown, Zap } from 'lucide-react';
+import { Bell, Users, TrendingUp, Calendar, Megaphone, Crown, Zap } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { checkCourseCreationLimit, UsageStatus } from '../lib/usageValidation';
 import { useEffect, useState } from 'react';

@@ -11,6 +11,7 @@ export type Profile = {
   full_name: string;
   organization: string;
   is_admin: boolean;
+  is_active: boolean;
   last_active: string;
   created_at: string;
   updated_at: string;

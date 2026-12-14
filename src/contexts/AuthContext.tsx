@@ -16,6 +16,21 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const toError = (error: unknown, fallback: string): Error => {
+  if (error instanceof Error && error.message) {
+    return error;
+  }
+
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === 'string' && message) {
+      return new Error(message);
+    }
+  }
+
+  return new Error(fallback);
+};
+
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
@@ -30,64 +45,76 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    let isMounted = true;
+
+    const initializeAuth = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+
+        if (!isMounted) return;
+
+        if (error) {
+          setUser(null);
+          setProfile(null);
+          return;
+        }
+
+        setUser(session?.user ?? null);
+        if (session?.user) {
+          await loadProfile(session.user.id);
+        }
+      } catch (error) {
+        console.error('Unable to initialize authentication:', error);
+        setUser(null);
+        setProfile(null);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    void initializeAuth();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
       if (session?.user) {
-        loadProfile(session.user.id);
+        void loadProfile(session.user.id);
       } else {
+        setProfile(null);
         setLoading(false);
       }
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      (() => {
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          loadProfile(session.user.id);
-        } else {
-          setProfile(null);
-          setLoading(false);
-        }
-      })();
-    });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const loadProfile = async (userId: string) => {
-    console.log('Loading profile for userId:', userId);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
 
-    const { data: { session } } = await supabase.auth.getSession();
-    console.log('Current session:', session);
+      if (error) throw error;
 
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .maybeSingle();
-
-    console.log('Profile query result:', { data, error });
-
-    if (!error && data) {
-      console.log('Profile loaded successfully:', data);
-      console.log('is_admin value:', data.is_admin);
-
-      if (data.is_active === false) {
-        console.warn('User account is deactivated');
+      if (data?.is_active === false) {
         await supabase.auth.signOut();
         alert('Your account has been deactivated. Please contact support for assistance.');
         setProfile(null);
         setUser(null);
-      } else {
-        setProfile(data);
+        return;
       }
-    } else if (error) {
-      console.error('Error loading profile:', error);
-      console.error('Error details:', JSON.stringify(error, null, 2));
-    } else {
-      console.warn('No profile found for user:', userId);
+
+      setProfile(data);
+    } catch (error) {
+      console.error('Unable to load the user profile:', error);
+      setProfile(null);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const signUp = async (email: string, password: string, fullName: string, organization: string) => {
@@ -126,7 +153,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       return { error: null };
     } catch (error) {
-      return { error: error as Error };
+      return { error: toError(error, 'Unable to create your account. Please try again.') };
     }
   };
 
@@ -140,7 +167,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (error) throw error;
       return { error: null };
     } catch (error) {
-      return { error: error as Error };
+      return { error: toError(error, 'Unable to sign in. Please try again.') };
     }
   };
 
