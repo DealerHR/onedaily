@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { User } from '@supabase/supabase-js';
+import { Session, User } from '@supabase/supabase-js';
 import { supabase, Profile } from '../lib/supabase';
 
 interface AuthContextType {
@@ -46,49 +46,52 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     let isMounted = true;
+    let sessionVersion = 0;
 
-    const initializeAuth = async () => {
-      try {
-        const { data: { session }, error } = await supabase.auth.getSession();
-
-        if (!isMounted) return;
-
-        if (error) {
-          setUser(null);
-          setProfile(null);
-          return;
-        }
-
-        setUser(session?.user ?? null);
-        setLoading(false);
-        if (session?.user) {
-          window.setTimeout(() => {
-            void loadProfile(session.user.id);
-          }, 0);
-        }
-      } catch (error) {
-        console.error('Unable to initialize authentication:', error);
-        setUser(null);
-        setProfile(null);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-
-    void initializeAuth();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const applySession = (session: Session | null) => {
+      const currentVersion = ++sessionVersion;
       setUser(session?.user ?? null);
+      setProfile(null);
       setLoading(false);
 
       if (session?.user) {
         window.setTimeout(() => {
-          void loadProfile(session.user.id);
+          if (currentVersion === sessionVersion) {
+            void loadProfile(session.user.id);
+          }
         }, 0);
-      } else {
-        setProfile(null);
       }
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      applySession(session);
     });
+
+    const initializeAuth = async () => {
+      const versionAtStart = sessionVersion;
+
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+
+        if (!isMounted || sessionVersion !== versionAtStart) return;
+
+        if (error) {
+          applySession(null);
+          return;
+        }
+
+        applySession(session);
+      } catch (error) {
+        console.error('Unable to initialize authentication:', error);
+        if (isMounted && sessionVersion === versionAtStart) {
+          applySession(null);
+        }
+      } finally {
+        if (isMounted && sessionVersion === versionAtStart) setLoading(false);
+      }
+    };
+
+    void initializeAuth();
 
     return () => {
       isMounted = false;
