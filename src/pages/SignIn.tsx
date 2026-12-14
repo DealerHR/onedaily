@@ -6,6 +6,28 @@ interface SignInProps {
   onToggleMode: () => void;
 }
 
+const getSignInErrorMessage = (message: string): string => {
+  const normalizedMessage = message.toLowerCase();
+
+  if (normalizedMessage.includes('invalid login credentials')) {
+    return 'The email or password is incorrect.';
+  }
+
+  if (normalizedMessage.includes('email not confirmed')) {
+    return 'Please confirm your email address before signing in.';
+  }
+
+  if (normalizedMessage.includes('failed to fetch') || normalizedMessage.includes('network')) {
+    return 'We could not reach the sign-in service. Please check your connection and try again.';
+  }
+
+  if (!message || message === '{}') {
+    return 'Unable to sign in. Please check your details and try again.';
+  }
+
+  return message;
+};
+
 export const SignIn = ({ onToggleMode }: SignInProps) => {
   const { signIn } = useAuth();
   const [email, setEmail] = useState('');
@@ -18,13 +40,15 @@ export const SignIn = ({ onToggleMode }: SignInProps) => {
     setError('');
     setLoading(true);
 
-    const { error } = await signIn(email, password);
+    try {
+      const { error } = await signIn(email.trim(), password);
 
-    if (error) {
-      setError(error.message);
+      if (error) {
+        setError(getSignInErrorMessage(error.message));
+      }
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (
@@ -44,7 +68,7 @@ export const SignIn = ({ onToggleMode }: SignInProps) => {
         </div>
 
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 shadow-sm">
+          <div role="alert" className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 shadow-sm">
             <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
             <p className="text-sm text-red-800 font-medium">{error}</p>
           </div>

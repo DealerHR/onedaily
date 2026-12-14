@@ -60,8 +60,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
 
         setUser(session?.user ?? null);
+        setLoading(false);
         if (session?.user) {
-          await loadProfile(session.user.id);
+          window.setTimeout(() => {
+            void loadProfile(session.user.id);
+          }, 0);
         }
       } catch (error) {
         console.error('Unable to initialize authentication:', error);
@@ -76,11 +79,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      setLoading(false);
+
       if (session?.user) {
-        void loadProfile(session.user.id);
+        window.setTimeout(() => {
+          void loadProfile(session.user.id);
+        }, 0);
       } else {
         setProfile(null);
-        setLoading(false);
       }
     });
 
